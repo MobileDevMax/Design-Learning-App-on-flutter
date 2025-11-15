@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(DesignLearningApp());
+
+class DesignLearningApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Design Learning App',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: HomeScreen(),
+      routes: {
+        '/lesson': (context) => LessonScreen(),
+        '/quiz': (context) => QuizScreen(),
+      },
+    );
+  }
+}
+
+class HomeScreen extends StatelessWidget {
+  final List<Lesson> lessons = [
+    Lesson('Introduction to Design', 'Learn the basics of design, including principles, color theory, and typography.'),
+    Lesson('Layout and Composition', 'Understand how to arrange visual elements for optimal user experience.'),
+    Lesson('Color Schemes', 'Explore color harmony and how to choose effective color palettes.'),
+    Lesson('Typography', 'Study font styles, sizes, and how to improve readability.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Design Lessons')),
+      body: ListView.builder(
+        itemCount: lessons.length,
+        itemBuilder: (context, index) {
+          final lesson = lessons[index];
+          return ListTile(
+            title: Text(lesson.title),
+            subtitle: Text(lesson.description),
+            trailing: Icon(Icons.arrow_forward),
+            onTap: () {
+              Navigator.pushNamed(
+                context,
+                '/lesson',
+                arguments: lesson,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class Lesson {
+  final String title;
+  final String description;
+
+  Lesson(this.title, this.description);
+}
+
+class LessonScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final Lesson lesson = ModalRoute.of(context)!.settings.arguments as Lesson;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(lesson.title)),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              lesson.description,
+              style: TextStyle(fontSize: 16.0),
+            ),
+            SizedBox(height: 20),
+            Text(
+              'Example:',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 10),
+            Container(
+              height: 200,
+              width: double.infinity,
+              color: Colors.grey[300],
+              child: Center(child: Text('Design Example Image')),
+            ),
+            Spacer(),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/quiz', arguments: lesson);
+              },
+              child: Text('Take a Quiz'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class QuizQuestion {
+  final String question;
+  final List<String> options;
+  final int correctOptionIndex;
+
+  QuizQuestion(this.question, this.options, this.correctOptionIndex);
+}
+
+class QuizScreen extends StatefulWidget {
+  @override
+  _QuizScreenState createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  late QuizQuestion question;
+  int selectedOptionIndex = -1;
+  bool isAnswered = false;
+  bool isCorrect = false;
+
+  final List<QuizQuestion> questions = [
+    QuizQuestion(
+      'What is an important principle of good design?',
+      ['Cluttered layout', 'Balance and harmony', 'Random colors', 'Irrelevant typography'],
+      1,
+    ),
+  ];
+
+  int currentQuestionIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    question = questions[currentQuestionIndex];
+  }
+
+  void answerQuestion() {
+    setState(() {
+      isAnswered = true;
+      isCorrect = selectedOptionIndex == question.correctOptionIndex;
+    });
+  }
+
+  void nextQuestion() {
+    if (currentQuestionIndex + 1 < questions.length) {
+      setState(() {
+        currentQuestionIndex++;
+        question = questions[currentQuestionIndex];
+        selectedOptionIndex = -1;
+        isAnswered = false;
+        isCorrect = false;
+      });
+    } else {
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text('Quiz Completed'),
+          content: Text('You have completed all questions!'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                Navigator.popUntil(context, ModalRoute.withName('/')); 
+              },
+              child: Text('Finish'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Quiz'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Text(
+              question.question,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 20),
+            ...List.generate(question.options.length, (index) {
+              return RadioListTile<int>(
+                title: Text(question.options[index]),
+                value: index,
+                groupValue: selectedOptionIndex,
+                onChanged: isAnswered
+                    ? null
+                    : (value) {
+                        setState(() {
+                          selectedOptionIndex = value!;
+                        });
+                      },
+              );
+            }),
+            SizedBox(height: 20),
+            if (!isAnswered)
+              ElevatedButton(
+                onPressed: selectedOptionIndex == -1 ? null : answerQuestion,
+                child: Text('Submit Answer'),
+              ),
+            if (isAnswered) ...[
+              Text(
+                isCorrect ? 'Correct!' : 'Incorrect.',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: isCorrect ? Colors.green : Colors.red,
+                ),
+              ),
+              SizedBox(height: 10),
+              ElevatedButton(
+                onPressed: nextQuestion,
+                child: Text('Next Question'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
